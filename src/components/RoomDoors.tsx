@@ -1,5 +1,5 @@
 import { motion, type Variants } from 'framer-motion';
-import { ArrowUpRight, Wand2 } from 'lucide-react';
+import { ArrowUpRight, Flower2, PawPrint, Wand2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { FLOOR_NUMERALS, floorToday, roomsFor, tickToday, type RoomIcon, type RoomMotif } from '@/lib/rooms';
@@ -30,9 +30,12 @@ function Sparkle({ className }: { className?: string }) {
   );
 }
 
-/** the door plate's glyph: a wand, a scrying orb, or a tarot card for Oracle Inn */
+/** the door plate's glyph: a wand, a scrying orb, a tarot card for Oracle Inn, a paw for the cat's
+    island, a flower for the flower field */
 function RoomGlyph({ icon, className }: { icon: RoomIcon; className?: string }) {
   if (icon === 'wand') return <Wand2 className={className} />;
+  if (icon === 'paw') return <PawPrint className={className} />;
+  if (icon === 'bloom') return <Flower2 className={className} />;
   if (icon === 'card')
     return (
       <svg viewBox="0 0 24 24" className={className} aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
@@ -58,6 +61,13 @@ const STAR8 = (() => {
   }
   return `${d}Z`;
 })();
+
+/** a paw print for the cat's island: four toes (x, y, tilt) over a butter pad */
+const PAW_TOES: [number, number, number][] = [[14.6, 25.4, -28], [21, 17.4, -10], [31, 17.4, 10], [37.4, 25.4, 28]];
+
+/** a five-petal blossom on a leafy stem for the flower field: one petal, turned five times round the butter heart */
+const SPRIG_PETAL = 'M26 15.5C21.8 13.2 22.2 7.4 26 6.6 29.8 7.4 30.2 13.2 26 15.5Z';
+const SPRIG_TURNS = [0, 72, 144, 216, 288];
 
 /** the floor's own medallion in the middle of each leaf */
 function Medal({ motif, className }: { motif: RoomMotif; className?: string }) {
@@ -92,6 +102,35 @@ function Medal({ motif, className }: { motif: RoomMotif; className?: string }) {
         <>
           <path d={STAR8} fill="none" stroke={FRAME} strokeWidth="2" strokeLinejoin="round" />
           <circle cx="26" cy="26" r="3.2" fill="var(--butter)" />
+        </>
+      )}
+      {motif === 'paw' && (
+        <>
+          <g fill="none" stroke={FRAME} strokeWidth="2">
+            {PAW_TOES.map(([x, y, a]) => (
+              <ellipse key={x} cx={x} cy={y} rx="3.6" ry="4.7" transform={`rotate(${a} ${x} ${y})`} />
+            ))}
+          </g>
+          <path
+            d="M26 26.5c-5.6 0-10.4 6-10.4 10.2 0 3.2 2.5 4.8 5.2 4.8 2 0 3.4-1 5.2-1s3.2 1 5.2 1c2.7 0 5.2-1.6 5.2-4.8 0-4.2-4.8-10.2-10.4-10.2Z"
+            fill="var(--butter)"
+            stroke={FRAME}
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+        </>
+      )}
+      {motif === 'sprig' && (
+        <>
+          <g fill="none" stroke={FRAME} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M26 47c-1.4-6.6-1.4-15 0-25" />
+            <path d="M25.4 39.6c-4.6.6-8.4-1.4-10.4-5.6 4.8-1 8.4.6 10.4 5.6Z" />
+            <path d="M26.2 33.4c4-.2 7.6-2.4 9.2-6.4-4.4-.4-7.8 1.8-9.2 6.4Z" />
+            {SPRIG_TURNS.map((a) => (
+              <path key={a} d={SPRIG_PETAL} transform={`rotate(${a} 26 15.5)`} />
+            ))}
+          </g>
+          <circle cx="26" cy="15.5" r="2.4" fill="var(--butter)" />
         </>
       )}
     </svg>
@@ -369,6 +408,8 @@ export default function FrontDoors({ landmarkId, variants }: { landmarkId: strin
     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); void goTo(curRef.current - 1); }
   };
   const angle = (i: number) => (n === 1 ? 0 : -58 + (116 * i) / (n - 1));
+  /* each numeral's tap target, shrunk as floors crowd the arc so neighbours never overlap */
+  const hitR = n < 2 ? 10 : Math.min(10, 35.5 * Math.sin(((116 / (n - 1)) * Math.PI) / 360));
 
   const doorClass = [
     'fd-door',
@@ -412,7 +453,7 @@ export default function FrontDoors({ landmarkId, variants }: { landmarkId: strin
                   onClick={() => void goTo(i)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void goTo(i); } }}
                 >
-                  <circle className="fd-hit" cx={f1(nx)} cy={f1(ny)} r="10" fill="transparent" />
+                  <circle className="fd-hit" cx={f1(nx)} cy={f1(ny)} r={f1(hitR)} fill="transparent" />
                   <line x1={f1(x1)} y1={f1(y1)} x2={f1(x2)} y2={f1(y2)} stroke={on ? CORAL : FRAME} strokeWidth="1.8" strokeLinecap="round" />
                   <text x={f1(nx)} y={f1(ny + 3.7)} textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight={on ? 700 : 600} fontSize="10.5" fill={on ? INK : INK_SOFT}>
                     {FLOOR_NUMERALS[i]}

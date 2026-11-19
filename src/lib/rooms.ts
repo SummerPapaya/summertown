@@ -10,9 +10,9 @@
  */
 
 /** which glyph sits on the door plate, beside the coordinate */
-export type RoomIcon = 'wand' | 'orb' | 'card';
+export type RoomIcon = 'wand' | 'orb' | 'card' | 'paw' | 'bloom';
 /** which ornament is inlaid in the middle of each leaf */
-export type RoomMotif = 'flower' | 'moon' | 'star';
+export type RoomMotif = 'flower' | 'moon' | 'star' | 'paw' | 'sprig';
 
 export interface Room {
   id: string;
@@ -70,6 +70,31 @@ export const ROOMS: Room[] = [
     floorKey: 'rooms.oracleInn.floor',
     descKey: 'rooms.oracleInn.desc',
     coordSeed: 11,
+  },
+  {
+    id: 'meow-blossom-haven',
+    landmarkId: 'magic-house',
+    href: 'https://meow-blossom-haven.summercommences.com/',
+    shot: '/room-meow-shot.jpg',
+    accent: '#cfdcf0',
+    Icon: 'paw',
+    motif: 'paw',
+    titleKey: 'rooms.meowHaven.title',
+    floorKey: 'rooms.meowHaven.floor',
+    descKey: 'rooms.meowHaven.desc',
+    coordSeed: 13,
+  },
+  {
+    id: 'flower-field-magic',
+    landmarkId: 'magic-house',
+    href: 'https://flower-field-magic.summercommences.com/',
+    shot: '/room-flower-shot.jpg',
+    accent: '#dfe6f6',
+    Icon: 'bloom',
+    motif: 'sprig',
+    titleKey: 'rooms.flowerField.title',
+    descKey: 'rooms.flowerField.desc',
+    coordSeed: 17,
   },
 ];
 

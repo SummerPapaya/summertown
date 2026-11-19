@@ -307,6 +307,15 @@ export const en = {
       floor: 'Oracle Inn',
       desc: 'A pop-up book of fortune-telling rooms: draw a tarot card in the Starry Tent, or cast moon blocks and draw a fortune slip at the Eastern Shrine. A playful look at folk customs, just for fun.',
     },
+    meowHaven: {
+      title: 'Meow Blossom Haven',
+      floor: 'Meow Blossom Haven',
+      desc: 'A dreamy 3D floating island where Peach the ragdoll cat lives: pet Peach, brush that fluffy coat, roll a ball of yarn, then step through a door to four more islands.',
+    },
+    flowerField: {
+      title: 'Flower Field Magic',
+      desc: 'Raise your phone’s camera, tap or swipe, and flowers bloom on the real ground around you. Best on a phone; the camera view never leaves your device.',
+    },
   },
   home: {
     fieldNotes: {
