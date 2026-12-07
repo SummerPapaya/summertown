@@ -3,6 +3,7 @@ import superjson from "superjson";
 import type { TrpcContext } from "./context";
 import { rateLimit } from "./lib/ratelimit";
 import { isUserFacingSpam } from "./lib/moderation";
+import { timingSafeEqual } from "./lib/timingSafe";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
@@ -17,8 +18,11 @@ export const publicQuery = t.procedure;
  * Both sides are trimmed: secrets uploaded via `wrangler secret put` (or
  * pasted into the dashboard) can carry a trailing newline, which would make
  * an otherwise-correct token compare unequal forever — with no way for ops
- * to tell why. */
-export const adminProcedure = publicQuery.use(({ ctx, next }) => {
+ * to tell why.
+ *
+ * The compare is constant-time (see `lib/timingSafe.ts`) so response timing
+ * does not reveal how much of a guessed token matched. */
+export const adminProcedure = publicQuery.use(async ({ ctx, next }) => {
   const raw = ctx.env.ADMIN_TOKEN;
   const expected = typeof raw === "string" ? raw.trim() : "";
   const provided = ctx.req.headers.get("x-admin-token")?.trim() ?? "";
@@ -33,7 +37,7 @@ export const adminProcedure = publicQuery.use(({ ctx, next }) => {
         "Admin token is not configured on the server — set the ADMIN_TOKEN secret and redeploy.",
     });
   }
-  if (!provided || provided !== expected) {
+  if (!provided || !(await timingSafeEqual(provided, expected))) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: "Invalid admin token" });
   }
   return next();

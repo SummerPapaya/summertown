@@ -101,13 +101,14 @@ export type Footprint = typeof footprints.$inferSelect;
 export type InsertFootprint = typeof footprints.$inferInsert;
 
 /* Page visits — high-fidelity counter powering the public VisitCounter
- * component. visitorHash is sha256(ip + UA) so we never store raw IPs. */
+ * component. visitorHash is sha256(APP_SECRET + ip + UA) so we never store
+ * raw IPs (see `visitorHash()` in api/visit.ts). */
 
 export const pageVisits = sqliteTable(
   "page_visits",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    /** sha256(ip + "|" + userAgent) — daily-bucketed UV counter keys off this. */
+    /** sha256(secret + "|" + ip + "|" + userAgent) — the UV counter keys off this. */
     visitorHash: text("visitor_hash").notNull(),
     path: text("path").notNull(),
     userAgent: text("user_agent"),

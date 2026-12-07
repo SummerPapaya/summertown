@@ -4,10 +4,24 @@ import { sql } from "drizzle-orm";
 import { getDb } from "./queries/connection";
 import { pageVisits } from "@db/schema";
 
-/* --- sha256 helper using Web Crypto, available in Workers and Node 18+ --- */
+/* --- sha256 helper using Web Crypto, available in Workers and Node 18+ ---
+ *
+ * The hash is keyed with the APP_SECRET binding so it cannot be reversed by
+ * brute-forcing sha256 over the IPv4 space × common user agents. It is
+ * deliberately NOT bucketed by day: /api/stats/site counts `totalUv` as
+ * distinct hashes over the whole 90-day window, and a per-day salt would turn
+ * every returning visitor into a new one. Without a secret (local dev, or the
+ * secret never set) it falls back to the old unsalted form instead of
+ * throwing — the hit counter must never break the page. */
 
-async function visitorHash(ip: string, userAgent: string): Promise<string> {
-  const data = new TextEncoder().encode(`${ip}|${userAgent}`);
+export async function visitorHash(
+  ip: string,
+  userAgent: string,
+  secret?: string,
+): Promise<string> {
+  const key = typeof secret === "string" ? secret.trim() : "";
+  const input = key ? `${key}|${ip}|${userAgent}` : `${ip}|${userAgent}`;
+  const data = new TextEncoder().encode(input);
   const buf = await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(buf)]
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -28,7 +42,7 @@ export async function handleVisit(c: Context): Promise<Response> {
     return c.json({ ok: true, ignored: "bot" });
   }
 
-  const hash = await visitorHash(ip, userAgent);
+  const hash = await visitorHash(ip, userAgent, env?.APP_SECRET);
   const url = new URL(c.req.url);
   const path = url.searchParams.get("path") ?? url.pathname;
 
