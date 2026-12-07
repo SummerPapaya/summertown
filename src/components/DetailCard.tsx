@@ -51,6 +51,7 @@ import { useLanguage, enText } from '@/lib/i18n';
 import PermanentExhibitions from '@/components/ExhibitionGrid';
 import FrontDoors from '@/components/RoomDoors';
 import WorkbenchEntry from '@/components/WorkbenchEntry';
+import OpenMicPlaylist from '@/components/OpenMicPlaylist';
 
 const FACT_ICONS: Record<string, LucideIcon> = {
   clock: Clock,
@@ -483,6 +484,9 @@ export default function DetailCard({ landmark: lm, onClose, onNext }: DetailCard
                 floor number on each plate changes every day — the lore says
                 the front door opens onto a different floor each time. */}
             {lm.id === 'magic-house' && <FrontDoors landmarkId={lm.id} variants={item} />}
+
+            {/* Livehouse — the open mic's playlist, 大夏's 「乱弹琴」 */}
+            {lm.id === 'livehouse' && <OpenMicPlaylist variants={item} />}
 
             {/* footer row */}
             <motion.div variants={item} className="mt-6 flex flex-wrap items-center gap-3">
