@@ -40,6 +40,42 @@ app.get("/photos/*", async (c) => {
   return new Response(object.body, { headers });
 });
 
+/* Things to play — the Livehouse open mic's songs and their playlist —
+ * live in the same bucket under media/ (media/open-mic/…, uploaded by
+ * scripts/open-mic.mjs). Served with byte ranges, so a player can seek and
+ * Safari will play them at all. Song files are named by their content and
+ * cache forever; a playlist only for a few minutes, so new songs show up. */
+app.get("/media/*", async (c) => {
+  const key = c.req.path.slice(1);
+  if (key === "media/" || key.includes("..")) return c.json({ error: "Not Found" }, 404);
+  const ranged = c.req.header("range")?.startsWith("bytes=");
+  let object: R2ObjectBody | R2Object | null;
+  try {
+    object = await c.env.PHOTOS.get(key, ranged ? { range: c.req.raw.headers } : undefined);
+  } catch {
+    // a range the file can't satisfy
+    const head = await c.env.PHOTOS.head(key);
+    if (!head) return c.json({ error: "Not Found" }, 404);
+    return new Response(null, { status: 416, headers: { "content-range": `bytes */${head.size}` } });
+  }
+  if (!object || !("body" in object)) return c.json({ error: "Not Found" }, 404);
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("etag", object.httpEtag);
+  headers.set("accept-ranges", "bytes");
+  headers.set("cache-control", key.endsWith(".json") ? "public, max-age=300" : "public, max-age=31536000, immutable");
+  const r = object.range as { offset?: number; length?: number; suffix?: number } | undefined;
+  if (ranged && r) {
+    const start = r.suffix !== undefined ? Math.max(0, object.size - r.suffix) : (r.offset ?? 0);
+    const end = r.suffix !== undefined ? object.size - 1 : r.length !== undefined ? start + r.length - 1 : object.size - 1;
+    headers.set("content-range", `bytes ${start}-${end}/${object.size}`);
+    headers.set("content-length", String(end - start + 1));
+    return new Response(object.body, { status: 206, headers });
+  }
+  headers.set("content-length", String(object.size));
+  return new Response(object.body, { headers });
+});
+
 app.all("/api/*", (c) => c.json({ error: "Not Found" }, 404));
 
 /* ---- Per-page link cards ------------------------------------------------
