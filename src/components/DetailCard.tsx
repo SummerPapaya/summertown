@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { motion, type Variants } from 'framer-motion';
 import { toast } from 'sonner';
@@ -210,6 +210,7 @@ export default function DetailCard({ landmark: lm, onClose, onNext }: DetailCard
   const navigate = useNavigate();
   const name = t(lm.nameKey);
   const [justStamped, setJustStamped] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
   const stamped = stamps.includes(lm.id);
 
   /* lock page scroll while the card is open — the overlay scrolls natively
@@ -284,6 +285,14 @@ export default function DetailCard({ landmark: lm, onClose, onNext }: DetailCard
           ease: [0.34, 1.4, 0.64, 1] as [number, number, number, number],
         }}
         style={{ transformPerspective: 1200 }}
+        // once the card has landed, drop the 3D transform: left on, it keeps
+        // the card a perspective layer, and Chrome flickers the page when a
+        // scroller inside it (the Livehouse playlist) shares that layer.
+        // The exit animation writes its own transform again.
+        ref={cardRef}
+        onAnimationComplete={() => {
+          if (cardRef.current) cardRef.current.style.transform = 'none';
+        }}
         onClick={(e) => e.stopPropagation()}
         className="sticker-card relative m-2 flex w-full max-w-[1080px] flex-col overflow-hidden md:m-6"
       >
