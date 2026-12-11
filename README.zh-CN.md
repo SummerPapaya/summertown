@@ -89,6 +89,8 @@ npm run dev
 
 然后打开终端里打印的 Vite 地址。
 
+美术素材（插画、场景、地图、贴图）不在这个仓库里：它们保留所有权利，由 Cloudflare R2 提供。没有它们，小镇照样能跑，只是图片是空的；有存储桶权限的话，`node scripts/art.mjs pull` 会把它们下载到 `art/`。
+
 ```bash
 npm run build    # 生产构建 → dist/
 npm run preview  # 预览生产构建

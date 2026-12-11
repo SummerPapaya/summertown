@@ -32,3 +32,7 @@ coverage/
 .nyc_output/
 # Logs
 *.log
+# Artwork (illustrations, scenes, map, textures, screenshots) is kept out of
+# the repo: it lives in R2 under art/ and the Worker serves it at the same
+# paths. Fetch a local copy with `node scripts/art.mjs pull`.
+/art/

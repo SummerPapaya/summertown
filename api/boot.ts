@@ -143,6 +143,37 @@ function withCard(html: string, card: LinkCard, pathname: string, origin: string
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`);
 }
 
+/* Artwork — the town's illustrations, scenes, map, textures and screenshots —
+ * is kept out of the repo and lives in R2 under art/ (uploaded by
+ * scripts/art.mjs). It is served at the root paths it always had, such as
+ * /scene-hotel.png. A real file in dist/public still wins, because the assets
+ * layer answers before this Worker runs, so only paths with no file get here.
+ * Names are stable rather than content-hashed: browsers keep a copy for a day
+ * and then revalidate by etag, and the edge cache in front saves R2 reads. */
+const ART_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
+const ART_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
+app.get("/:file{[A-Za-z0-9][A-Za-z0-9@._-]*\\.(?:png|jpe?g|webp)}", async (c) => {
+  const file = c.req.param("file");
+  const edge = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+  const hit = await edge?.match(c.req.raw);
+  if (hit) return hit;
+
+  const object = await c.env.PHOTOS.get(`art/${file}`, { onlyIf: c.req.raw.headers });
+  if (!object) return c.json({ error: "Not Found" }, 404);
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  if (!headers.has("content-type")) headers.set("content-type", ART_TYPES[file.split(".").pop()!.toLowerCase()]);
+  headers.set("etag", object.httpEtag);
+  headers.set("cache-control", ART_CACHE);
+  // the browser's copy is still current
+  if (!("body" in object)) return new Response(null, { status: 304, headers });
+
+  headers.set("content-length", String(object.size));
+  const res = new Response(object.body, { headers });
+  if (edge) c.executionCtx.waitUntil(edge.put(c.req.url, res.clone()));
+  return res;
+});
+
 /* The Magic Room moved out: it is now its own Cloudflare Worker at
  * `magic-room.summercommences.com`, built and deployed from the magic-room
  * repo. Keep the old `/magic-room` path alive for bookmarks and for the

@@ -89,6 +89,8 @@ npm run dev
 
 Then open the Vite URL printed in the terminal.
 
+The artwork (illustrations, scenes, map, textures) is not in this repo: it stays all rights reserved and is served from Cloudflare R2. Without it the town runs with blank pictures; with access to the bucket, `node scripts/art.mjs pull` fetches it into `art/`.
+
 ```bash
 npm run build    # production build → dist/
 npm run preview  # preview the production build
