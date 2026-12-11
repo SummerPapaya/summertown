@@ -9,7 +9,8 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT_PNG = path.join(ROOT, 'assets/readme/showcase.png');
 const OUT_WEBP = path.join(ROOT, 'assets/readme/showcase.webp');
-const PUB = path.join(ROOT, 'public');
+// the artwork it composes lives in art/ (ignored by git; `node scripts/art.mjs pull`)
+const PUB = path.join(ROOT, 'art');
 
 const WORLD = { w: 2400, h: 1680 };
 const CONTENT_TOP = 80;
